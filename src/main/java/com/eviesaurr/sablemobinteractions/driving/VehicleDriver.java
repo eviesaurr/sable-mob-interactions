@@ -2,6 +2,7 @@ package com.eviesaurr.sablemobinteractions.driving;
 
 import com.eviesaurr.sablemobinteractions.block.MobTransmitterBlockEntity.DriveInput;
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleSpawnHold;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -52,6 +53,10 @@ public final class VehicleDriver {
     private double travel;
     private double lastError;
     private double lastSpeed;
+    private double verticalSpeed;
+    private double leverIntegral;
+    private boolean climbing;
+    private boolean descending;
     private final double[] steerGain = {1.0, -1.0};
     private final double[] steerScore = new double[2];
     private final int[] steerSamples = new int[2];
@@ -153,6 +158,8 @@ public final class VehicleDriver {
             moveX = carPos.x - lastPos.x;
             moveZ = carPos.z - lastPos.z;
             speed = Math.hypot(moveX, moveZ);
+            double rawVertical = carPos.y - lastPos.y;
+            verticalSpeed = Math.abs(rawVertical) > 4.0 ? 0 : verticalSpeed * 0.7 + rawVertical * 0.3;
             if (speed > 8.0) {
                 moveX = 0;
                 moveZ = 0;
@@ -266,8 +273,57 @@ public final class VehicleDriver {
             }
         }
 
+        if (command.hasAltitude && command.leverControl) {
+            climbing = false;
+            descending = false;
+            applyAltitudeLever(level, subLevel, command, carPos.y);
+        } else if (command.hasAltitude) {
+            applyAltitude(inputs, command, carPos.y);
+        } else {
+            climbing = false;
+            descending = false;
+        }
+
         lastInputs = inputs.isEmpty() ? EnumSet.noneOf(DriveInput.class) : EnumSet.copyOf(inputs);
         return inputs;
+    }
+
+    private void applyAltitudeLever(ServerLevel level, SubLevel subLevel, DriveCommand command, double y) {
+        double error = command.targetAltitude - y;
+        if (!VehicleSpawnHold.isHeld(subLevel.getUniqueId())) {
+            leverIntegral = Math.max(-5.0, Math.min(5.0, leverIntegral + error * 0.0004));
+        }
+        double proportional = Math.max(-7.0, Math.min(7.0, error * command.leverGain));
+        double damping = verticalSpeed * 20.0 * command.leverDamping;
+        int signal = (int) Math.round(command.leverHover + proportional + leverIntegral - damping);
+        AltitudeLevers.apply(level, subLevel, Math.max(0, Math.min(15, signal)));
+    }
+
+    private void applyAltitude(Set<DriveInput> inputs, DriveCommand command, double y) {
+        double error = command.targetAltitude - y;
+        double maxClimb = Math.max(0.02, command.climbRate / 20.0);
+        double desired = Math.abs(error) <= command.altitudeTolerance
+                ? 0
+                : Math.max(-maxClimb, Math.min(maxClimb, error * 0.04));
+        double band = 0.03;
+        if (climbing) {
+            climbing = verticalSpeed < desired - band * 0.3;
+        } else {
+            climbing = verticalSpeed < desired - band;
+        }
+        if (descending) {
+            descending = verticalSpeed > desired + band * 0.3;
+        } else {
+            descending = verticalSpeed > desired + band;
+        }
+        if (climbing && descending) {
+            descending = false;
+        }
+        if (climbing) {
+            inputs.add(DriveInput.UP);
+        } else if (descending) {
+            inputs.add(DriveInput.DOWN);
+        }
     }
 
     private void steerToward(Set<DriveInput> inputs, double error, boolean back) {

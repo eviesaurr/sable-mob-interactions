@@ -1,4 +1,4 @@
-package com.eviesaurr.sablemobinteractions.driving.goals;
+package com.eviesaurr.sablemobinteractions.driving.goals.cars;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
 import com.eviesaurr.sablemobinteractions.driving.DriveCommand;
@@ -116,6 +116,5 @@ public record StayUprightGoal(double warnDegrees, double flippedDegrees, double 
         pipeline.teleport(target, position, orientation);
         target.updateLastPose();
         target.updateBoundingBox();
-        SableMobInteractions.LOGGER.info("Righted a flipped vehicle {}", target.getUniqueId());
     }
 }

@@ -1,4 +1,4 @@
-package com.eviesaurr.sablemobinteractions.driving.goals;
+package com.eviesaurr.sablemobinteractions.driving.goals.cars;
 
 import com.eviesaurr.sablemobinteractions.block.MobTransmitterBlockEntity.DriveInput;
 import com.eviesaurr.sablemobinteractions.driving.DriveCommand;

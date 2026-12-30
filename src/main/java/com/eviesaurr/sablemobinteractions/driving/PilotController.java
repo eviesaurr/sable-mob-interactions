@@ -118,7 +118,6 @@ public final class PilotController {
         apply(level, inputs);
         persistCalibration(active);
         faceFront(active);
-        report("driving, " + active.note());
         if (debug && ++debugTicks % 40 == 0) {
             SableMobInteractions.LOGGER.info("Drive debug {}: {}", mob.getUUID().toString().substring(0, 8), active.debug());
         }

@@ -1,5 +1,9 @@
 package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
 
+import com.eviesaurr.sablemobinteractions.compat.BigCannonsCompat;
+import com.eviesaurr.sablemobinteractions.compat.VehicleCannonAssembler;
+import com.eviesaurr.sablemobinteractions.driving.DriveGoal;
+import com.eviesaurr.sablemobinteractions.driving.goals.airships.MaintainAltitudeGoal;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Mob;
@@ -54,6 +58,8 @@ import java.util.Set;
 
 @EventBusSubscriber(modid = SableMobInteractions.MOD_ID)
 public class VehicleStructureGenerator {
+    private static final java.util.Set<ResourceLocation> EMPTY_POOL_WARNED = new HashSet<>();
+
 
     private static final int TICK_INTERVAL = 20;
     private static final int MAINTAIN_EVERY = 2;
@@ -66,6 +72,9 @@ public class VehicleStructureGenerator {
     private static final int MAX_ASSEMBLE_ATTEMPTS = 30;
     private static final int MAX_PILOT_ATTEMPTS = 12;
     private static final int PILOT_LOST_PASSES = 10;
+    private static final int DIAGNOSTIC_RADIUS = 256;
+    private static final int DIAGNOSTIC_SIZE_TOLERANCE = 4;
+    private static final int DIAGNOSTIC_LIST_LIMIT = 12;
 
     public static int[] clearRecords(ServerLevel level) {
         VehicleSpawnData data = VehicleSpawnData.get(level);
@@ -136,6 +145,61 @@ public class VehicleStructureGenerator {
         }
     }
 
+    private static int[] spans(SubLevel subLevel) {
+        AABB bounds = subLevel.getPlot().getBoundingBox().toAABB();
+        return new int[]{(int) Math.round(bounds.getXsize()), (int) Math.round(bounds.getYsize()), (int) Math.round(bounds.getZsize())};
+    }
+
+    private static boolean isClaimed(VehicleSpawnData data, UUID id) {
+        for (VehicleSpawnData.ActiveVehicle other : data.active) {
+            if (id.equals(other.subLevelId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static double horizontalDistance(SubLevel subLevel, BlockPos pos) {
+        var position = subLevel.logicalPose().position();
+        double dx = position.x() - pos.getX();
+        double dz = position.z() - pos.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static boolean sizeMatches(int[] spans, int sizeX, int sizeY, int sizeZ) {
+        int horizontalMax = Math.max(spans[0], spans[2]);
+        int horizontalMin = Math.min(spans[0], spans[2]);
+        return Math.abs(spans[1] - sizeY) <= DIAGNOSTIC_SIZE_TOLERANCE
+                && Math.abs(horizontalMax - Math.max(sizeX, sizeZ)) <= DIAGNOSTIC_SIZE_TOLERANCE
+                && Math.abs(horizontalMin - Math.min(sizeX, sizeZ)) <= DIAGNOSTIC_SIZE_TOLERANCE;
+    }
+
+    private static void logNearby(VehicleSpawnData data, VehicleSpawnData.ActiveVehicle vehicle,
+                                  Map<UUID, SubLevel> loaded, String reason) {
+        SableMobInteractions.LOGGER.info("Vehicle {} (sub-level {}) last seen at {} with size {}x{}x{}: {}. Loaded sub-levels within {} blocks:",
+                vehicle.structure, vehicle.subLevelId, vehicle.pos, vehicle.sizeX, vehicle.sizeY, vehicle.sizeZ, reason, DIAGNOSTIC_RADIUS);
+        int listed = 0;
+        for (SubLevel candidate : loaded.values()) {
+            if (horizontalDistance(candidate, vehicle.pos) > DIAGNOSTIC_RADIUS) {
+                continue;
+            }
+            if (listed >= DIAGNOSTIC_LIST_LIMIT) {
+                SableMobInteractions.LOGGER.info("  ... more not shown");
+                break;
+            }
+            listed++;
+            var position = candidate.logicalPose().position();
+            int[] size = spans(candidate);
+            SableMobInteractions.LOGGER.info("  {} at {} {} {} size {}x{}x{} claimed={} sizeMatch={}",
+                    candidate.getUniqueId(), Math.round(position.x()), Math.round(position.y()), Math.round(position.z()),
+                    size[0], size[1], size[2], isClaimed(data, candidate.getUniqueId()),
+                    sizeMatches(size, vehicle.sizeX, vehicle.sizeY, vehicle.sizeZ));
+        }
+        if (listed == 0) {
+            SableMobInteractions.LOGGER.info("  none");
+        }
+    }
+
     private static int tickCounter = 0;
     private static int passCounter = 0;
 
@@ -184,6 +248,8 @@ public class VehicleStructureGenerator {
                 if (!taken) {
                     vehicle.subLevelId = foundId;
                     vehicle.assembled = true;
+                    VehicleTier holdTier = VehicleTierManager.getTiers().get(vehicle.tier);
+                    VehicleSpawnHold.begin(found.get().subLevel(), holdTier == null ? 0 : VehicleSpawnHold.ticksFor(holdTier));
                     data.setDirty();
                     continue;
                 }
@@ -265,9 +331,6 @@ public class VehicleStructureGenerator {
         pilot.startRiding(seat, true);
 
         level.addFreshEntityWithPassengers(seat);
-
-        SableMobInteractions.LOGGER.info("Pilot {} spawned in seat at {} (riding: {})",
-                pilot.getUUID(), seatPos, pilot.isPassenger());
         return pilot.getUUID();
     }
 
@@ -307,7 +370,30 @@ public class VehicleStructureGenerator {
         item.remove("components");
     }
 
+    private static void stripPoweredShafts(CompoundTag tag) {
+        ListTag palette = tag.getList("palette", Tag.TAG_COMPOUND);
+        Set<Integer> poweredStates = new HashSet<>();
+        for (int i = 0; i < palette.size(); i++) {
+            CompoundTag entry = palette.getCompound(i);
+            if ("create:powered_shaft".equals(entry.getString("Name"))) {
+                entry.putString("Name", "create:shaft");
+                poweredStates.add(i);
+            }
+        }
+        if (poweredStates.isEmpty()) {
+            return;
+        }
+        ListTag blocks = tag.getList("blocks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag block = blocks.getCompound(i);
+            if (poweredStates.contains(block.getInt("state"))) {
+                block.remove("nbt");
+            }
+        }
+    }
+
     private static StructureTemplate withUniqueFrequencies(ServerLevel level, CompoundTag tag) {
+        stripPoweredShafts(tag);
         ListTag blocks = tag.getList("blocks", Tag.TAG_COMPOUND);
         Map<String, String> mapping = new HashMap<>();
         RandomSource random = level.getRandom();
@@ -378,8 +464,12 @@ public class VehicleStructureGenerator {
             if (subLevel == null) {
                 if (level.hasChunk(vehicle.pos.getX() >> 4, vehicle.pos.getZ() >> 4)) {
                     vehicle.missingPasses++;
+                    if (vehicle.missingPasses == 1) {
+                        logNearby(data, vehicle, loaded, "sub-level not found under its saved id");
+                    }
                     if (vehicle.missingPasses >= MISSING_PASSES_BEFORE_REMOVAL) {
                         SableMobInteractions.LOGGER.info("Vehicle {} at {} has no loaded sub-level, removing its record", vehicle.structure, vehicle.pos);
+                        logNearby(data, vehicle, loaded, "dropping record");
                         discardPilot(level, vehicle);
                         iterator.remove();
                         data.setDirty();
@@ -400,6 +490,13 @@ public class VehicleStructureGenerator {
                 continue;
             }
 
+            VehicleSteamRepair.tick(level, subLevel);
+            VehicleRedstoneRefresh.tick(level, subLevel);
+            VehicleBoilerFill.tick(level, subLevel);
+
+            if (BigCannonsCompat.isLoaded()) {
+                VehicleCannonAssembler.tick(level, subLevel);
+            }
             if (!vehicle.pilotHandled && !vehicle.pilotDead) {
                 vehicle.pilotAttempts++;
                 UUID pilotId = spawnPilot(level, vehicle, subLevel);
@@ -520,6 +617,10 @@ public class VehicleStructureGenerator {
 
             for (Map.Entry<ResourceLocation, VehicleTier> entry : VehicleTierManager.getTiers().entrySet()) {
                 VehicleTier tier = entry.getValue();
+                if (tier.placement() == VehicleTier.PlacementMode.VILLAGE_SKY) {
+                    AirshipSites.queue(level, data, spawn, player, entry.getKey(), tier, nearby);
+                    continue;
+                }
                 int spacing = Math.max(1, tier.siteSpacing());
                 int minCellX = Math.floorDiv(player.getBlockX() - ACTIVATION_RANGE, spacing);
                 int maxCellX = Math.floorDiv(player.getBlockX() + ACTIVATION_RANGE, spacing);
@@ -640,6 +741,10 @@ public class VehicleStructureGenerator {
         List<ResourceLocation> pool = new ArrayList<>(tier.structures());
         pool.addAll(CustomCars.idsFor(pending.tier));
         if (pool.isEmpty()) {
+            if (EMPTY_POOL_WARNED.add(pending.tier)) {
+                SableMobInteractions.LOGGER.warn("Tier {} has no vehicles to spawn (tier list: {}, custom cars: {})",
+                        pending.tier, tier.structures().size(), CustomCars.idsFor(pending.tier).size());
+            }
             return false;
         }
         ResourceLocation structureId = pool.get(random.nextInt(pool.size()));
@@ -648,6 +753,38 @@ public class VehicleStructureGenerator {
             SableMobInteractions.LOGGER.debug("Placed car {} at {} {}", structureId, x, z);
         }
         return placed;
+    }
+
+    private static int skyY(ServerLevel level, VehicleTier tier, int x, int z) {
+        double clearance = 40.0D;
+        double lookahead = 48.0D;
+        double minAltitude = 0.0D;
+        double maxAltitude = 0.0D;
+        for (DriveGoal goal : tier.goals()) {
+            if (goal instanceof MaintainAltitudeGoal altitude) {
+                clearance = altitude.clearance();
+                lookahead = altitude.lookahead();
+                minAltitude = altitude.minAltitude();
+                maxAltitude = altitude.maxAltitude();
+                break;
+            }
+        }
+        int reach = (int) lookahead;
+        int ground = level.getMinBuildHeight();
+        int[][] offsets = {{0, 0}, {reach, 0}, {-reach, 0}, {0, reach}, {0, -reach}};
+        for (int[] offset : offsets) {
+            int sx = x + offset[0];
+            int sz = z + offset[1];
+            if (level.hasChunk(sx >> 4, sz >> 4)) {
+                ground = Math.max(ground, level.getHeight(Heightmap.Types.WORLD_SURFACE, sx, sz));
+            }
+        }
+        double target = Math.max(ground + clearance, minAltitude);
+        double ceiling = level.getMaxBuildHeight() - 64;
+        if (maxAltitude > 0) {
+            ceiling = Math.min(ceiling, maxAltitude);
+        }
+        return (int) Mth.clamp(Math.ceil(target), level.getMinBuildHeight() + 8, ceiling);
     }
 
     private static boolean place(ServerLevel level, VehicleSpawnData data, VehicleSpawnData.PendingSite pending,
@@ -674,17 +811,16 @@ public class VehicleStructureGenerator {
         int shiftX = x - (probe.minX() + probe.maxX()) / 2;
         int shiftZ = z - (probe.minZ() + probe.maxZ()) / 2;
 
-        if (tier.placement() != VehicleTier.PlacementMode.FIXED_Y
+        if (tier.placement() == VehicleTier.PlacementMode.TERRAIN
                 && !isFlatClearGround(level, x, z, Math.max(probe.getXSpan(), probe.getZSpan()) / 2)) {
-            if (GROUND_REJECTIONS.incrementAndGet() <= 30) {
-                SableMobInteractions.LOGGER.info("Car spot at {} {} rejected: slope, trees or water", x, z);
-            }
             return false;
         }
 
-        int y = tier.placement() == VehicleTier.PlacementMode.FIXED_Y
-                ? tier.fixedY()
-                : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = switch (tier.placement()) {
+            case TERRAIN -> level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            case VILLAGE_SKY -> skyY(level, tier, x, z);
+            case FIXED_Y -> tier.fixedY();
+        };
         BlockPos placePos = new BlockPos(x + shiftX, y, z + shiftZ);
         BoundingBox box = structureTemplate.getBoundingBox(settings, placePos);
 
@@ -752,7 +888,6 @@ public class VehicleStructureGenerator {
 
     private static final int MAX_GROUND_VARIATION = 3;
     private static final int NODE_CAR_RADIUS = 14;
-    private static final java.util.concurrent.atomic.AtomicInteger GROUND_REJECTIONS = new java.util.concurrent.atomic.AtomicInteger();
 
     private static boolean isFlatClearGround(ServerLevel level, int x, int z, int halfExtent) {
         int step = Math.max(1, halfExtent / 2);

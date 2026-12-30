@@ -27,12 +27,12 @@ public class SubLevelNativeTargetGoal extends Goal {
     public SubLevelNativeTargetGoal(Mob mob, double searchRadius) {
         this.mob = mob;
         this.searchRadius = searchRadius;
-        this.setFlags(EnumSet.noneOf(Flag.class)); // no MOVE/LOOK - the mob's own goals own those
+        this.setFlags(EnumSet.noneOf(Flag.class));
     }
 
     @Override
     public boolean canUse() {
-        if (this.mob.getTarget() != null) return false; // don't hijack a real fight (e.g. attacking a player)
+        if (this.mob.getTarget() != null) return false;
         if (!(this.mob.level() instanceof ServerLevel level)) return false;
 
         var found = NearestBlockCache.getOrCompute(

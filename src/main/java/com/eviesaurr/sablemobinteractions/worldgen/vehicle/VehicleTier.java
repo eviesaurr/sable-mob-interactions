@@ -16,7 +16,8 @@ public record VehicleTier(int minRadius, int maxRadius, int siteSpacing, double 
 
     public enum PlacementMode implements StringRepresentable {
         TERRAIN("terrain"),
-        FIXED_Y("fixed_y");
+        FIXED_Y("fixed_y"),
+        VILLAGE_SKY("village_sky");
 
         public static final Codec<PlacementMode> CODEC = StringRepresentable.fromEnum(PlacementMode::values);
 

@@ -62,8 +62,10 @@ public class PilotDriveHandler {
         if (!isPilot(event.getEntity())) return;
         var source = event.getSource();
         if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.FALL)
-                || source.is(DamageTypes.FLY_INTO_WALL) || source.is(DamageTypes.CRAMMING)) {
+                || source.is(DamageTypes.FLY_INTO_WALL) || source.is(DamageTypes.CRAMMING)
+                || source.type().msgId().contains("cannon_blast")) {
             event.setCanceled(true);
+            return;
         }
     }
 }

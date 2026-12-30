@@ -29,7 +29,8 @@
       "type": "chase",
       "range": 48,
       "orbit_distance": 14,
-      "collision_margin": 2.5
+      "collision_margin": 2.5,
+      "ring": true
     },
     {
       "type": "wander",

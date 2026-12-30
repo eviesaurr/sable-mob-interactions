@@ -36,7 +36,7 @@ public final class PilotSeatTestCommand {
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("sablemobinteractions")
+        dispatcher.register(Commands.literal("sablehostiles")
                 .then(Commands.literal("testseat")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())

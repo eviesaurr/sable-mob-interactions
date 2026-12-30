@@ -1,7 +1,6 @@
 package com.eviesaurr.sablemobinteractions.goal;
 
 import com.eviesaurr.sablemobinteractions.ModTags;
-import com.eviesaurr.sablemobinteractions.SableMobInteractions;
 import com.eviesaurr.sablemobinteractions.config.Config;
 import com.eviesaurr.sablemobinteractions.sublevel.SubLevelInteraction;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -33,7 +32,7 @@ public class SubLevelStealGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    private static final float STEAL_CHANCE = 0.15f; // 15% chance to even consider stealing, checked once per canUse poll
+    private static final float STEAL_CHANCE = 0.15f;
 
     @Override
     public boolean canUse() {
@@ -98,7 +97,7 @@ public class SubLevelStealGoal extends Goal {
         }
 
         if (!SubLevelInteraction.hasLineOfSight(this.enderman, worldPos)) {
-            return; // close enough by distance, but can't actually see/reach it
+            return;
         }
 
         var chunk = this.targetSubLevel.getPlot().getChunk(

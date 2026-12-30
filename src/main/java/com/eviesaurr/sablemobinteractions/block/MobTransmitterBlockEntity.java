@@ -27,7 +27,7 @@ import java.util.Set;
 
 public class MobTransmitterBlockEntity extends BlockEntity {
 
-    public enum DriveInput { FORWARD, BACKWARD, LEFT, RIGHT }
+    public enum DriveInput { FORWARD, BACKWARD, LEFT, RIGHT, UP, DOWN }
 
     private static final int INPUT_TIMEOUT_TICKS = 10;
 

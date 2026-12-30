@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.eviesaurr.sablemobinteractions.mixin.trees",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "RotatedPillarBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

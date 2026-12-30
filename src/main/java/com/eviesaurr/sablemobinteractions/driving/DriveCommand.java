@@ -14,10 +14,32 @@ public final class DriveCommand {
     public DriveInput steer;
     public boolean cornered;
     public double speedLimit;
+    public boolean hasAltitude;
+    public double targetAltitude;
+    public double altitudeTolerance = 2.0;
+    public double climbRate = 4.0;
+    public boolean leverControl;
+    public double leverHover;
+    public double leverGain;
+    public double leverDamping;
     public String note = "idle";
 
     public void limitSpeed(double limit) {
         this.speedLimit = this.speedLimit > 0 ? Math.min(this.speedLimit, limit) : limit;
+    }
+
+    public void setAltitude(double target, double tolerance, double climbRate) {
+        this.hasAltitude = true;
+        this.targetAltitude = target;
+        this.altitudeTolerance = tolerance;
+        this.climbRate = climbRate;
+    }
+
+    public void setAltitudeLever(double hover, double gain, double damping) {
+        this.leverControl = true;
+        this.leverHover = hover;
+        this.leverGain = gain;
+        this.leverDamping = damping;
     }
 
     public void setHeading(double angle, String note) {

@@ -31,14 +31,16 @@ public class VehicleNodePiece extends TemplateStructurePiece {
     private final ResourceLocation tier;
     private final Rotation rotation;
     private final BlockPos center;
+    private final boolean sky;
 
     public VehicleNodePiece(StructureTemplateManager manager, ResourceLocation templateId, BlockPos origin,
-                            Rotation rotation, ResourceLocation tier, BlockPos center) {
+                            Rotation rotation, ResourceLocation tier, BlockPos center, boolean sky) {
         super(VehicleNodeRegistry.VEHICLE_NODE_PIECE.get(), 0, manager, templateId, templateId.toString(),
                 settings(manager, templateId, rotation), origin);
         this.tier = tier;
         this.rotation = rotation;
         this.center = center;
+        this.sky = sky;
     }
 
     public VehicleNodePiece(StructurePieceSerializationContext context, CompoundTag tag) {
@@ -47,6 +49,7 @@ public class VehicleNodePiece extends TemplateStructurePiece {
         this.tier = ResourceLocation.parse(tag.getString("Tier"));
         this.rotation = Rotation.valueOf(tag.getString("NodeRotation"));
         this.center = new BlockPos(tag.getInt("CenterX"), tag.getInt("CenterY"), tag.getInt("CenterZ"));
+        this.sky = tag.getBoolean("Sky");
     }
 
     public static StructurePlaceSettings settings(StructureTemplateManager manager, ResourceLocation templateId, Rotation rotation) {
@@ -66,6 +69,7 @@ public class VehicleNodePiece extends TemplateStructurePiece {
         tag.putInt("CenterX", center.getX());
         tag.putInt("CenterY", center.getY());
         tag.putInt("CenterZ", center.getZ());
+        tag.putBoolean("Sky", sky);
     }
 
     private void clearAbove(WorldGenLevel level, BoundingBox box) {
@@ -92,6 +96,17 @@ public class VehicleNodePiece extends TemplateStructurePiece {
         return templateName;
     }
 
+    private void registerNode(WorldGenLevel level) {
+        ServerLevel serverLevel = level.getLevel();
+        BlockPos nodePos = center;
+        serverLevel.getServer().execute(() -> {
+            VehicleSpawnData data = VehicleSpawnData.get(serverLevel);
+            if (data.addNode(tier, nodePos)) {
+                SableMobInteractions.LOGGER.info("Registered vehicle node for tier {} at {}", tier, nodePos);
+            }
+        });
+    }
+
     @Override
     protected void handleDataMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box) {
     }
@@ -99,6 +114,10 @@ public class VehicleNodePiece extends TemplateStructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pos) {
+        if (sky) {
+            registerNode(level);
+            return;
+        }
         if (template.getSize().equals(net.minecraft.core.Vec3i.ZERO)) {
             SableMobInteractions.LOGGER.warn("Vehicle node template {} is empty or missing, nothing to place", templateId());
         } else {
@@ -131,13 +150,6 @@ public class VehicleNodePiece extends TemplateStructurePiece {
             }
         }
 
-        ServerLevel serverLevel = level.getLevel();
-        BlockPos nodePos = center;
-        serverLevel.getServer().execute(() -> {
-            VehicleSpawnData data = VehicleSpawnData.get(serverLevel);
-            if (data.addNode(tier, nodePos)) {
-                SableMobInteractions.LOGGER.info("Registered vehicle node for tier {} at {}", tier, nodePos);
-            }
-        });
+        registerNode(level);
     }
 }

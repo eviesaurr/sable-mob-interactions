@@ -1,6 +1,7 @@
 package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
+import com.eviesaurr.sablemobinteractions.config.Config;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -127,7 +128,6 @@ public final class CustomCars {
         }
 
         installDefaults(root, tierIds);
-        SableMobInteractions.LOGGER.debug("Scanning custom cars in {} for tiers {}", root.toAbsolutePath().normalize(), tierIds);
         Map<ResourceLocation, CompoundTag> loaded = new HashMap<>();
         Map<String, List<ResourceLocation>> folders = new HashMap<>();
 
@@ -165,14 +165,94 @@ public final class CustomCars {
             known.add(tierId.getPath().replaceFirst("^tier_\\d+_", "").toLowerCase(Locale.ROOT));
         }
         for (Map.Entry<String, List<ResourceLocation>> entry : folders.entrySet()) {
-            SableMobInteractions.LOGGER.debug("Custom cars in folder '{}': {}", entry.getKey(), entry.getValue().size());
             if (!known.contains(entry.getKey())) {
                 SableMobInteractions.LOGGER.warn("Custom car folder '{}' does not match any tier, its cars will never spawn", entry.getKey());
             }
         }
         cars = Map.copyOf(loaded);
         byFolder = Map.copyOf(folders);
-        SableMobInteractions.LOGGER.info("Loaded {} custom car(s) from {}", loaded.size(), root);
+    }
+
+    private static List<String> readIndex() {
+        List<String> entries = new ArrayList<>();
+        try (InputStream stream = CustomCars.class.getResourceAsStream(DEFAULTS_ROOT + "index.txt")) {
+            if (stream == null) {
+                return entries;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (!line.isEmpty() && line.indexOf('/') > 0 && line.indexOf('/') < line.length() - 1) {
+                        entries.add(line);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            SableMobInteractions.LOGGER.warn("Could not read the default car list", e);
+        }
+        return entries;
+    }
+
+    public static int reinstallDefaults(MinecraftServer server, Iterable<ResourceLocation> tierIds) {
+        Path root = root(server);
+        int installed = 0;
+        try {
+            Files.createDirectories(root);
+            for (String entry : readIndex()) {
+                int slash = entry.indexOf('/');
+                Path dir = root.resolve(entry.substring(0, slash));
+                Path target = dir.resolve(entry.substring(slash + 1));
+                if (Files.exists(target)) {
+                    continue;
+                }
+                try (InputStream stream = CustomCars.class.getResourceAsStream(DEFAULTS_ROOT + entry)) {
+                    if (stream == null) {
+                        SableMobInteractions.LOGGER.warn("Default car {} is listed but missing from the mod", entry);
+                        continue;
+                    }
+                    Files.createDirectories(dir);
+                    Files.copy(stream, target);
+                    installed++;
+                }
+            }
+            Files.writeString(root.resolve(DEFAULTS_MARKER), "");
+        } catch (IOException e) {
+            SableMobInteractions.LOGGER.warn("Could not reinstall default cars", e);
+        }
+        scan(server, tierIds);
+        return installed;
+    }
+
+    public static int removeUnmodifiedDefaults(MinecraftServer server, Iterable<ResourceLocation> tierIds) {
+        Path root = root(server);
+        int removed = 0;
+        for (String entry : readIndex()) {
+            int slash = entry.indexOf('/');
+            Path target = root.resolve(entry.substring(0, slash)).resolve(entry.substring(slash + 1));
+            if (!Files.isRegularFile(target)) {
+                continue;
+            }
+            try (InputStream stream = CustomCars.class.getResourceAsStream(DEFAULTS_ROOT + entry)) {
+                if (stream == null) {
+                    continue;
+                }
+                if (java.util.Arrays.equals(stream.readAllBytes(), Files.readAllBytes(target))) {
+                    Files.delete(target);
+                    removed++;
+                }
+            } catch (IOException e) {
+                SableMobInteractions.LOGGER.warn("Could not check default car {}", entry, e);
+            }
+        }
+        try {
+            Files.createDirectories(root);
+            Files.writeString(root.resolve(DEFAULTS_MARKER), "");
+        } catch (IOException e) {
+            SableMobInteractions.LOGGER.warn("Could not write the defaults marker", e);
+        }
+        scan(server, tierIds);
+        return removed;
     }
 
     private static void installDefaults(Path root, Iterable<ResourceLocation> tierIds) {
@@ -180,23 +260,12 @@ public final class CustomCars {
         if (Files.exists(marker)) {
             return;
         }
+        if (!Config.INSTALL_DEFAULT_VEHICLES.get()) {
+            return;
+        }
 
-        List<String> entries = new ArrayList<>();
-        try (InputStream stream = CustomCars.class.getResourceAsStream(DEFAULTS_ROOT + "index.txt")) {
-            if (stream == null) {
-                return;
-            }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
-                    if (!line.isEmpty()) {
-                        entries.add(line);
-                    }
-                }
-            }
-        } catch (IOException e) {
-            SableMobInteractions.LOGGER.warn("Could not read the default car list", e);
+        List<String> entries = readIndex();
+        if (entries.isEmpty()) {
             return;
         }
 
@@ -211,9 +280,6 @@ public final class CustomCars {
         int installed = 0;
         for (String entry : entries) {
             int slash = entry.indexOf('/');
-            if (slash <= 0 || slash == entry.length() - 1) {
-                continue;
-            }
             String folder = entry.substring(0, slash);
             String file = entry.substring(slash + 1);
             if (!emptyFolders.contains(folder)) {
@@ -235,9 +301,6 @@ public final class CustomCars {
             Files.writeString(marker, "");
         } catch (IOException e) {
             SableMobInteractions.LOGGER.warn("Could not write {}", marker, e);
-        }
-        if (installed > 0) {
-            SableMobInteractions.LOGGER.info("Installed {} default car(s) into {}", installed, root);
         }
     }
 

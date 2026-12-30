@@ -27,7 +27,7 @@ public final class SpawnVehicleCommand {
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("sablemobinteractions")
+        dispatcher.register(Commands.literal("sablehostiles")
                 .then(Commands.literal("vehicles")
                         .requires(source -> source.hasPermission(2))
                         .executes(ctx -> {

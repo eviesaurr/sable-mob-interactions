@@ -7,13 +7,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public class SubLevelInteraction {
 
-    public record Found(SubLevel subLevel, BlockPos localPos) {}
+    public record Found(SubLevel subLevel, BlockPos localPos) {
+    }
 
     public static Optional<Found> findAt(ServerLevel level, Vec3 worldPos) {
         var container = SubLevelContainer.getContainer(level);
@@ -90,6 +93,11 @@ public class SubLevelInteraction {
     }
 
     public static Optional<Found> findNearestBlock(ServerLevel level, Vec3 worldPos, double radius) {
+        return findNearestBlock(level, worldPos, radius,
+                subLevel -> NearbyPlayerCache.hasNearbyPlayer(level, subLevel, level.getGameTime()));
+    }
+
+    public static Optional<Found> findNearestBlock(ServerLevel level, Vec3 worldPos, double radius, Predicate<SubLevel> filter) {
         var container = SubLevelContainer.getContainer(level);
         if (container == null) {
             return Optional.empty();
@@ -105,10 +113,7 @@ public class SubLevelInteraction {
         double nearestDistSqr = radius * radius;
 
         for (SubLevel subLevel : container.queryIntersecting(searchBox)) {
-            // Ship-essential-blocks gating removed: every sub-level is now a valid target,
-            // gated purely by whether a player is actually close enough to care (see
-            // NearbyPlayerCache / PLAYER_PRESENCE_RANGE, adjustable in config without a rebuild).
-            if (!NearbyPlayerCache.hasNearbyPlayer(level, subLevel, level.getGameTime())) {
+            if (!filter.test(subLevel)) {
                 continue;
             }
 
@@ -116,23 +121,28 @@ public class SubLevelInteraction {
                 var chunk = holder.getChunk();
                 if (chunk == null) continue;
 
-                int minY = chunk.getMinBuildHeight();
-                int maxY = chunk.getMaxBuildHeight();
+                LevelChunkSection[] sections = chunk.getSections();
+                int minBuildHeight = chunk.getMinBuildHeight();
                 ChunkPos cp = chunk.getPos();
 
-                for (int lx = 0; lx < 16; lx++) {
-                    for (int lz = 0; lz < 16; lz++) {
-                        for (int ly = minY; ly < maxY; ly++) {
-                            BlockPos localPos = new BlockPos(cp.getMinBlockX() + lx, ly, cp.getMinBlockZ() + lz);
-                            var state = chunk.getBlockState(localPos);
-                            if (state.isAir()) continue;
+                for (int s = 0; s < sections.length; s++) {
+                    if (sections[s].hasOnlyAir()) continue;
+                    int baseY = minBuildHeight + (s << 4);
 
-                            Vec3 blockWorldPos = localToWorld(subLevel, localPos);
-                            double distSqr = worldPos.distanceToSqr(blockWorldPos);
-                            if (distSqr < nearestDistSqr) {
-                                nearestSubLevel = subLevel;
-                                nearestLocalPos = localPos;
-                                nearestDistSqr = distSqr;
+                    for (int lx = 0; lx < 16; lx++) {
+                        for (int lz = 0; lz < 16; lz++) {
+                            for (int ly = baseY; ly < baseY + 16; ly++) {
+                                BlockPos localPos = new BlockPos(cp.getMinBlockX() + lx, ly, cp.getMinBlockZ() + lz);
+                                var state = chunk.getBlockState(localPos);
+                                if (state.isAir()) continue;
+
+                                Vec3 blockWorldPos = localToWorld(subLevel, localPos);
+                                double distSqr = worldPos.distanceToSqr(blockWorldPos);
+                                if (distSqr < nearestDistSqr) {
+                                    nearestSubLevel = subLevel;
+                                    nearestLocalPos = localPos;
+                                    nearestDistSqr = distSqr;
+                                }
                             }
                         }
                     }

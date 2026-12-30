@@ -1,5 +1,5 @@
 {
-  "sablemobinteractions.configuration.title": "Sable Mob Interactions Configuration",
+  "sablemobinteractions.configuration.title": "Sable Hostile Takeover Configuration",
 
   "sablemobinteractions.configuration.general": "General",
   "sablemobinteractions.configuration.general.playerPresenceRange": "Player Presence Range",
@@ -29,5 +29,12 @@
   "sablemobinteractions.configuration.block_breaking.baseHitsToBreak": "Base Hits To Break",
   "sablemobinteractions.configuration.block_breaking.scaleHitsByHardness": "Scale Hits By Hardness (Big Cannons)",
 
-  "item.sablemobinteractions.mob_transmitter": "Mob Transmitter"
+  "block.sablemobinteractions.vehicle_node_marker": "Vehicle Node Marker",
+  "block.sablemobinteractions.mob_transmitter": "Enemy Pilot Seat",
+
+  "itemGroup.sablemobinteractions.hostile_takeover": "Hostile Takeover",
+
+  "sablemobinteractions.configuration.vehicles": "Vehicles",
+  "sablemobinteractions.configuration.vehicles.installDefaultVehicles": "Install Default Vehicles",
+  "sablemobinteractions.configuration.vehicles.generateDefaultRoads": "Generate Default Roads"
 }

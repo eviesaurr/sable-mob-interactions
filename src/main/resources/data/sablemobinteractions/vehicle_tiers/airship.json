@@ -1,0 +1,30 @@
+{
+  "min_radius": 0,
+  "max_radius": 4000,
+  "site_spacing": 900,
+  "cars_per_site": 1,
+  "site_radius": 128,
+  "min_spacing": 64,
+  "placement": "village_sky",
+  "fixed_y": 128,
+  "site_chance": 1.0,
+  "structures": [],
+  "despawn_after_ticks": 0,
+  "front": "opposite",
+  "pilot_yaw_offset": 0,
+  "max_speed": 0,
+  "pilots": [
+    { "entity": "minecraft:zombie", "weight": 20 },
+    { "entity": "minecraft:skeleton", "weight": 5 },
+    { "entity": "minecraft:vindicator", "weight": 5 },
+    { "entity": "minecraft:chicken", "weight": 1 }
+  ],
+  "goals": [
+    { "type": "spawn_hold", "ticks": 240 },
+    { "type": "chase", "range": 512, "orbit_distance": 64, "collision_margin": 6, "ring": true, "ring_margin": 15, "ring_correction": 45, "chase_tolerance": 20  },
+    { "type": "search_grid", "leg_length": 192, "spacing": 48, "rows": 8, "arrive_distance": 32 },
+    { "type": "slow_turn" },
+    { "type": "maintain_altitude", "clearance": 64, "lookahead": 0, "tolerance": 3,
+      "lever_hover": 8, "lever_gain": 0.2, "lever_damping": 1.0 }
+  ]
+}

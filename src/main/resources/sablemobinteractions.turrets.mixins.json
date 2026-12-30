@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.eviesaurr.sablemobinteractions.mixin.turret",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EnemyTurretBlockEntityMixin",
+    "PitchOrientedContraptionEntityMixin",
+    "TurretBlockEntityMixin",
+    "TurretProjectileEntityMixin",
+    "AbstractCannonProjectileMixin"
+  ]
+}

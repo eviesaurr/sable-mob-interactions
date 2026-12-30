@@ -28,6 +28,16 @@ public class Config {
     public static final ModConfigSpec.BooleanValue SCALE_HITS_BY_HARDNESS;
     public static final ModConfigSpec.IntValue BASE_HITS_TO_BREAK;
     public static final ModConfigSpec.DoubleValue PLAYER_PRESENCE_RANGE;
+
+    public static final ModConfigSpec.BooleanValue TURRETS_TARGET_SUBLEVELS;
+    public static final ModConfigSpec.BooleanValue ENEMY_TURRET_BLOCKS_TARGET_SUBLEVELS;
+    public static final ModConfigSpec.BooleanValue TURRET_BULLETS_DAMAGE_SUBLEVELS;
+    public static final ModConfigSpec.DoubleValue TURRET_BULLET_HIT_CHANCE;
+    public static final ModConfigSpec.BooleanValue TURRETS_TARGET_ANY_SUBLEVEL;
+
+    public static final ModConfigSpec.BooleanValue GENERATE_DEFAULT_ROADS;
+    public static final ModConfigSpec.BooleanValue INSTALL_DEFAULT_VEHICLES;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
@@ -61,8 +71,8 @@ public class Config {
         builder.translation("sablemobinteractions.configuration.creeper");
         ALLOW_CREEPER_GRIEFING = builder
                 .translation("sablemobinteractions.configuration.creeper.allowGriefing")
-                .comment("If true, creepers will target and explode near sub-level blocks. Turn off if you don't want creepers able to damage your ships/vehicles at all.")
-                .define("allowGriefing", true);
+                .comment("If true, creepers will target and explode near sub-level blocks. Keep off if you don't want creepers able to damage your ships/vehicles at all.")
+                .define("allowGriefing", false);
         builder.pop();
 
         builder.push("generic_monster");
@@ -93,7 +103,7 @@ public class Config {
         builder.translation("sablemobinteractions.configuration.mob_vehicle_piloting");
         ALLOW_MOB_VEHICLE_PILOTING = builder
                 .translation("sablemobinteractions.configuration.mob_vehicle_piloting.allowPiloting")
-                .comment("If true, mobs seated in a MobPilotSeatEntity will wander/steer the vehicle on their own. Turn off if you only want player-driven vehicles.")
+                .comment("If true, mobs seated in a Mob Pilot Seat will wander/steer the vehicle on their own. Turn off if you only want player-driven vehicles.")
                 .define("allowPiloting", true);
         builder.pop();
 
@@ -102,7 +112,7 @@ public class Config {
         builder.translation("sablemobinteractions.configuration.block_breaking");
         BASE_HITS_TO_BREAK = builder
                 .translation("sablemobinteractions.configuration.block_breaking.baseHitsToBreak")
-                .comment("Base number of hits needed to break a sub-level block, before any hardness scaling is applied.")
+                .comment("Base number of hits mobs not mounting auto-cannons need to break a sub-level block, before any hardness scaling is applied.")
                 .defineInRange("baseHitsToBreak", 16, 1, 200);
 
         SCALE_HITS_BY_HARDNESS = builder
@@ -118,6 +128,42 @@ public class Config {
                 .translation("sablemobinteractions.configuration.general.playerPresenceRange")
                 .comment("A sub-level is only a valid target if a player is within this many blocks of it. Set to 0 to disable this check entirely.")
                 .defineInRange("playerPresenceRange", 5.0, 0.0, 512.0);
+        builder.pop();
+
+        builder.push("turrets");
+        builder.translation("sablemobinteractions.configuration.turrets");
+        TURRETS_TARGET_SUBLEVELS = builder
+                .translation("sablemobinteractions.configuration.turrets.targetSubLevels")
+                .comment("If true, Scorched Guns turrets with a targeting module will shoot sub-levels. Player-module turrets shoot ships with a player aboard, hostile-module turrets shoot piloted enemy vehicles.")
+                .define("targetSubLevels", true);
+        ENEMY_TURRET_BLOCKS_TARGET_SUBLEVELS = builder
+                .translation("sablemobinteractions.configuration.turrets.enemyTurretBlocksTargetSubLevels")
+                .comment("If true, standalone enemy turret blocks will also shoot ships with a player aboard when no player is in range.")
+                .define("enemyTurretBlocksTargetSubLevels", true);
+        TURRET_BULLETS_DAMAGE_SUBLEVELS = builder
+                .translation("sablemobinteractions.configuration.turrets.bulletsDamageSubLevels")
+                .comment("If true, turret bullets damage the sub-level blocks they hit.")
+                .define("bulletsDamageSubLevels", true);
+        TURRET_BULLET_HIT_CHANCE = builder
+                .translation("sablemobinteractions.configuration.turrets.bulletHitChance")
+                .comment("Chance that a turret bullet hitting a sub-level block counts as one hit towards breaking it. Lower values make turrets break blocks more slowly.")
+                .defineInRange("bulletHitChance", 0.5, 0.0, 1.0);
+        TURRETS_TARGET_ANY_SUBLEVEL = builder
+                .translation("sablemobinteractions.configuration.turrets.targetAnySubLevel")
+                .comment("If true, turrets shoot the nearest block of any other sub-level while a player is nearby, the same way mobs do. If false, the stricter rules apply: player-module turrets only shoot sub-levels with a player aboard, and hostile-module turrets only shoot sub-levels with a mob seated on them.")
+                .define("targetAnySubLevel", true);
+        builder.pop();
+
+        builder.push("vehicles");
+        builder.translation("sablemobinteractions.configuration.vehicles");
+        INSTALL_DEFAULT_VEHICLES = builder
+                .translation("sablemobinteractions.configuration.vehicles.installDefaultVehicles")
+                .comment("If false, the built-in vehicles are not copied into new worlds, so the tier folders start empty. Does not remove vehicles already installed in an existing world.")
+                .define("installDefaultVehicles", false);
+        GENERATE_DEFAULT_ROADS = builder
+                .translation("sablemobinteractions.configuration.vehicles.generateDefaultRoads")
+                .comment("If false, vehicle nodes still generate but the built-in road and pad structures are not placed. Only affects newly generated chunks.")
+                .define("generateDefaultRoads", false);
         builder.pop();
 
         SPEC = builder.build();

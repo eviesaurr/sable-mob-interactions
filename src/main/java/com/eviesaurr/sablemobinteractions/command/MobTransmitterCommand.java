@@ -38,7 +38,7 @@ public final class MobTransmitterCommand {
             return builder.buildFuture();
         };
 
-        dispatcher.register(Commands.literal("sablemobinteractions")
+        dispatcher.register(Commands.literal("sablehostiles")
                 .then(Commands.literal("settransmitterfreq")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())

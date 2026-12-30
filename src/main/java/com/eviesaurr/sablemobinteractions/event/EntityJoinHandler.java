@@ -1,6 +1,7 @@
 package com.eviesaurr.sablemobinteractions.event;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
+import com.eviesaurr.sablemobinteractions.compat.AutocannonCrewCompat;
 import com.eviesaurr.sablemobinteractions.config.Config;
 import com.eviesaurr.sablemobinteractions.goal.*;
 import net.minecraft.world.entity.Mob;
@@ -54,6 +55,8 @@ public class EntityJoinHandler {
             monster.goalSelector.addGoal(2, new SubLevelNativeTargetGoal(monster,
                     Config.GENERIC_MONSTER_SEARCH_RADIUS.get()));
         }
-
+        if (event.getEntity() instanceof Monster crew) {
+            AutocannonCrewCompat.attach(crew);
+        }
     }
 }

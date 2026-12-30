@@ -1,0 +1,10 @@
+{
+  "type": "sablemobinteractions:vehicle_node",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "tier": "sablemobinteractions:airship",
+  "templates": ["sablemobinteractions:airship_antenna"],
+  "clear_radius": 0
+}

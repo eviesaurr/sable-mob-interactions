@@ -6,7 +6,7 @@ issueTrackerURL = "https://github.com/eviesaurr/sable-mob-interactions/issues"
 [[mods]]
 modId = "sablemobinteractions"
 version = "${file.jarVersion}"
-displayName = "Sable Mob Interactions"
+displayName = "Sable Hostile Takeover"
 authors = "eviesaurr"
 description = '''
 Lets vanilla and custom Minecraft mobs target, and damage Sable sub-levels.
@@ -81,3 +81,9 @@ type = "required"
 versionRange = "[1.3.0,)"
 ordering = "NONE"
 side = "BOTH"
+
+[[mixins]]
+config = "sablemobinteractions.turrets.mixins.json"
+
+[[mixins]]
+config = "sablemobinteractions.trees.mixins.json"
