@@ -2,6 +2,7 @@ package com.eviesaurr.sablemobinteractions.compat;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
 import com.eviesaurr.sablemobinteractions.block.MobTransmitterBlockEntity;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleStructureGenerator;
 import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleSubLevels;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -61,6 +62,7 @@ public final class StrayMotorCuller {
         }
         Set<UUID> vehicles = VehicleSubLevels.vehicleIds(level);
         MARKED.retainAll(vehicles);
+        List<SubLevel> tagged = new ArrayList<>();
         for (SubLevel subLevel : container.getAllSubLevels()) {
             if (subLevel.isRemoved()) {
                 continue;
@@ -95,9 +97,15 @@ public final class StrayMotorCuller {
                 MARKED.add(id);
                 continue;
             }
+            if (!marked.isEmpty()) {
+                tagged.add(subLevel);
+            }
             for (BlockPos pos : marked) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             }
+        }
+        for (SubLevel subLevel : tagged) {
+            VehicleStructureGenerator.purgeOrphanedVehicle(level, subLevel);
         }
     }
 }

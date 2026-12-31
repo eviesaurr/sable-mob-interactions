@@ -1,4 +1,4 @@
-package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
+package com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
 import net.minecraft.core.registries.Registries;

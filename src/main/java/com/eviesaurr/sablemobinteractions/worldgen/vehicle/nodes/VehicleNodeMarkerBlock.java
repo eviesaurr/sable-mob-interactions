@@ -1,4 +1,4 @@
-package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
+package com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;

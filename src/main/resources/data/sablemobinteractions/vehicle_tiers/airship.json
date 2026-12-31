@@ -22,9 +22,10 @@
   "goals": [
     { "type": "spawn_hold", "ticks": 240 },
     { "type": "chase", "range": 512, "orbit_distance": 64, "collision_margin": 6, "ring": true, "ring_margin": 15, "ring_correction": 45, "chase_tolerance": 20  },
-    { "type": "search_grid", "leg_length": 192, "spacing": 48, "rows": 8, "arrive_distance": 32 },
+    { "type": "search_grid", "leg_length": 384, "spacing": 96, "rows": 9, "arrive_distance": 48, "turn_radius": 64 },
     { "type": "slow_turn" },
     { "type": "maintain_altitude", "clearance": 64, "lookahead": 0, "tolerance": 3,
-      "lever_hover": 8, "lever_gain": 0.2, "lever_damping": 1.0 }
+      "lever_hover": 8, "lever_gain": 0.2, "lever_damping": 1.0 },
+    { "type": "avoid_sublevels" }
   ]
 }

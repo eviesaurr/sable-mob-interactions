@@ -1,5 +1,6 @@
 package com.eviesaurr.sablemobinteractions.goal;
 
+import com.eviesaurr.sablemobinteractions.config.Config;
 import com.eviesaurr.sablemobinteractions.sublevel.NearestBlockCache;
 import com.eviesaurr.sablemobinteractions.sublevel.SubLevelInteraction;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -32,6 +33,7 @@ public class SubLevelCreeperExplodeGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!Config.ALLOW_CREEPER_GRIEFING.get()) return false;
         if (!(this.creeper.level() instanceof ServerLevel level)) return false;
 
         Optional<SubLevelInteraction.Found> found = NearestBlockCache.getOrCompute(
@@ -47,7 +49,8 @@ public class SubLevelCreeperExplodeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return this.targetSubLevel != null
+        return Config.ALLOW_CREEPER_GRIEFING.get()
+                && this.targetSubLevel != null
                 && this.targetLocalPos != null
                 && !this.targetSubLevel.isRemoved();
     }
@@ -56,12 +59,15 @@ public class SubLevelCreeperExplodeGoal extends Goal {
     public void stop() {
         this.targetSubLevel = null;
         this.targetLocalPos = null;
+        if (this.creeper.getSwellDir() > 0) {
+            this.creeper.setSwellDir(-1);
+        }
     }
 
     @Override
     public void tick() {
         if (this.creeper.tickCount % RETARGET_INTERVAL_TICKS == 0
-                && this.creeper.getSwellDir() <= 0) { // don't retarget mid-fuse
+                && this.creeper.getSwellDir() <= 0) {
             var chunk = this.targetSubLevel.getPlot().getChunk(new net.minecraft.world.level.ChunkPos(this.targetLocalPos));
             if (chunk == null || chunk.getBlockState(this.targetLocalPos).isAir()) {
                 this.targetSubLevel = null;
@@ -89,12 +95,12 @@ public class SubLevelCreeperExplodeGoal extends Goal {
 
         if (distSqr > this.explodeRange * this.explodeRange) {
             this.creeper.getNavigation().moveTo(worldPos.x, worldPos.y, worldPos.z, 1.0);
-            this.creeper.setSwellDir(-1); // not close enough yet - stay unlit
+            this.creeper.setSwellDir(-1);
             return;
         }
 
         if (!SubLevelInteraction.hasLineOfSight(this.creeper, worldPos)) {
-            this.creeper.setSwellDir(-1); // can't see it - stay unlit, don't light through walls
+            this.creeper.setSwellDir(-1);
             return;
         }
 

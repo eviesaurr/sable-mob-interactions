@@ -1,6 +1,7 @@
-package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
+package com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleSpawnData;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

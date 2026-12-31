@@ -1,6 +1,7 @@
 package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
 
 import com.eviesaurr.sablemobinteractions.compat.BigCannonsCompat;
+import com.eviesaurr.sablemobinteractions.config.Config;
 import com.eviesaurr.sablemobinteractions.compat.VehicleCannonAssembler;
 import com.eviesaurr.sablemobinteractions.driving.DriveGoal;
 import com.eviesaurr.sablemobinteractions.driving.goals.airships.MaintainAltitudeGoal;
@@ -75,6 +76,10 @@ public class VehicleStructureGenerator {
     private static final int DIAGNOSTIC_RADIUS = 256;
     private static final int DIAGNOSTIC_SIZE_TOLERANCE = 4;
     private static final int DIAGNOSTIC_LIST_LIMIT = 12;
+    private static final int ORPHAN_PURGE_RANGE = 96;
+    private static final int ORPHAN_GUARD_RANGE = 64;
+    private static final int ORPHAN_GUARD_MIN_SPAN = 30;
+    private static final Set<String> ORPHAN_GUARD_LOGGED = new HashSet<>();
 
     public static int[] clearRecords(ServerLevel level) {
         VehicleSpawnData data = VehicleSpawnData.get(level);
@@ -172,6 +177,48 @@ public class VehicleStructureGenerator {
         return Math.abs(spans[1] - sizeY) <= DIAGNOSTIC_SIZE_TOLERANCE
                 && Math.abs(horizontalMax - Math.max(sizeX, sizeZ)) <= DIAGNOSTIC_SIZE_TOLERANCE
                 && Math.abs(horizontalMin - Math.min(sizeX, sizeZ)) <= DIAGNOSTIC_SIZE_TOLERANCE;
+    }
+
+    public static boolean purgeOrphanedVehicle(ServerLevel level, SubLevel orphan) {
+        if (!Config.PURGE_ORPHANED_VEHICLES.get()) {
+            return false;
+        }
+        ServerSubLevelContainer container = ServerSubLevelContainer.getContainer(level);
+        if (container == null) {
+            return false;
+        }
+        VehicleSpawnData data = VehicleSpawnData.get(level);
+        if (isClaimed(data, orphan.getUniqueId())) {
+            return false;
+        }
+        Set<UUID> loaded = new HashSet<>();
+        for (var subLevel : container.getAllSubLevels()) {
+            loaded.add(subLevel.getUniqueId());
+        }
+        int[] span = spans(orphan);
+        Iterator<VehicleSpawnData.ActiveVehicle> iterator = data.active.iterator();
+        while (iterator.hasNext()) {
+            VehicleSpawnData.ActiveVehicle vehicle = iterator.next();
+            if (vehicle.subLevelId == null || loaded.contains(vehicle.subLevelId)) {
+                continue;
+            }
+            if (horizontalDistance(orphan, vehicle.pos) > ORPHAN_PURGE_RANGE) {
+                continue;
+            }
+            if (!sizeMatches(span, vehicle.sizeX, vehicle.sizeY, vehicle.sizeZ)) {
+                continue;
+            }
+            SableMobInteractions.LOGGER.info("Vehicle {} lost its sub-level {} and left tagged blocks behind in {}, purging it and freeing the site",
+                    vehicle.structure, vehicle.subLevelId, orphan.getUniqueId());
+            discardPilot(level, vehicle);
+            iterator.remove();
+            data.setDirty();
+            MinecraftServer server = level.getServer();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level),
+                    "sablecat forcepurge " + orphan.getUniqueId() + " confirm");
+            return true;
+        }
+        return false;
     }
 
     private static void logNearby(VehicleSpawnData data, VehicleSpawnData.ActiveVehicle vehicle,
@@ -672,6 +719,15 @@ public class VehicleStructureGenerator {
                 continue;
             }
 
+            if (tier != null && tier.placement() == VehicleTier.PlacementMode.VILLAGE_SKY
+                    && unclaimedShipNear(level, data, site.get())) {
+                if (ORPHAN_GUARD_LOGGED.add(pending.key)) {
+                    SableMobInteractions.LOGGER.warn("Site {} has an unclaimed sub-level within {} blocks, not spawning another vehicle until it is gone", pending.key, ORPHAN_GUARD_RANGE);
+                }
+                continue;
+            }
+            ORPHAN_GUARD_LOGGED.remove(pending.key);
+
             while (pending.remaining > 0 && budget > 0 && attempts > 0) {
                 attempts--;
                 if (spawnCar(level, data, pending, tier, site.get())) {
@@ -686,6 +742,38 @@ public class VehicleStructureGenerator {
                 data.setDirty();
             }
         }
+    }
+
+    private static boolean unclaimedShipNear(ServerLevel level, VehicleSpawnData data, BlockPos site) {
+        ServerSubLevelContainer container = ServerSubLevelContainer.getContainer(level);
+        if (container == null) {
+            return false;
+        }
+        Set<UUID> claimed = new HashSet<>();
+        for (VehicleSpawnData.ActiveVehicle vehicle : data.active) {
+            if (vehicle.subLevelId != null) {
+                claimed.add(vehicle.subLevelId);
+            }
+        }
+        for (var subLevel : container.getAllSubLevels()) {
+            if (claimed.contains(subLevel.getUniqueId())) {
+                continue;
+            }
+            var position = subLevel.logicalPose().position();
+            if (Math.abs(position.x()) > 1.0E6 || Math.abs(position.z()) > 1.0E6) {
+                continue;
+            }
+            double dx = position.x() - site.getX();
+            double dz = position.z() - site.getZ();
+            if (dx * dx + dz * dz > (double) ORPHAN_GUARD_RANGE * ORPHAN_GUARD_RANGE) {
+                continue;
+            }
+            int[] span = spans(subLevel);
+            if (Math.max(span[0], span[2]) >= ORPHAN_GUARD_MIN_SPAN) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Optional<BlockPos> siteCenter(ServerLevel level, BlockPos spawn, ResourceLocation tierId,
@@ -750,7 +838,9 @@ public class VehicleStructureGenerator {
         ResourceLocation structureId = pool.get(random.nextInt(pool.size()));
         boolean placed = place(level, data, pending, tier, structureId, x, z);
         if (placed) {
-            SableMobInteractions.LOGGER.debug("Placed car {} at {} {}", structureId, x, z);
+            SableMobInteractions.LOGGER.info("Placed car {} at {} {} (tier {}, from tier list: {}, custom cars: {}, pool size: {})",
+                    structureId, x, z, pending.tier,
+                    tier.structures().contains(structureId), CustomCars.idsFor(pending.tier).contains(structureId), pool.size());
         }
         return placed;
     }

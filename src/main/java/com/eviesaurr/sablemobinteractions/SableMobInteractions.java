@@ -4,7 +4,7 @@ import com.eviesaurr.sablemobinteractions.compat.VehiclePartMarker;
 import com.eviesaurr.sablemobinteractions.config.Config;
 import com.eviesaurr.sablemobinteractions.entity.SubLevelDummyTargetEntity;
 import com.eviesaurr.sablemobinteractions.trees.TreeConfig;
-import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleNodeMarkerRegistry;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes.VehicleNodeMarkerRegistry;
 import com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes.VehicleNodeRegistry;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -42,7 +42,7 @@ public class SableMobInteractions {
     private void addToCreativeTabs(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == ModCreativeTabs.HOSTILE_TAKEOVER.getKey()) {
             event.accept(ModItems.MOB_TRANSMITTER.get());
-            event.accept(com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleNodeMarkerRegistry.MARKER_ITEM.get());
+            event.accept(VehicleNodeMarkerRegistry.MARKER_ITEM.get());
         }
     }
 

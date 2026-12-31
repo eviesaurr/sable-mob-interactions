@@ -17,6 +17,7 @@ public final class AirshipSites {
 
     private static final int ACTIVATION_RANGE = 128;
     private static final int SCAN_INTERVAL_TICKS = 200;
+    private static final int NODE_SUPPRESS_RANGE = 256;
 
     private static final Map<UUID, Long> LAST_SCAN = new HashMap<>();
     private static final Map<UUID, BlockPos> LAST_VILLAGE = new HashMap<>();
@@ -63,6 +64,17 @@ public final class AirshipSites {
                 ^ ((long) village.getZ() * 42317861L);
         if (RandomSource.create(seed).nextDouble() >= tier.siteChance()) {
             return;
+        }
+
+        for (VehicleSpawnData.Node node : data.nodes) {
+            if (!node.tier.equals(tierId)) {
+                continue;
+            }
+            double nx = node.pos.getX() - village.getX();
+            double nz = node.pos.getZ() - village.getZ();
+            if (nx * nx + nz * nz <= (double) NODE_SUPPRESS_RANGE * NODE_SUPPRESS_RANGE) {
+                return;
+            }
         }
 
         String key = tierId + "|village|" + village.getX() + "|" + village.getZ();

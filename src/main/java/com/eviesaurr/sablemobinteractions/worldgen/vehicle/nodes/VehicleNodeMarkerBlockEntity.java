@@ -1,6 +1,8 @@
-package com.eviesaurr.sablemobinteractions.worldgen.vehicle;
+package com.eviesaurr.sablemobinteractions.worldgen.vehicle.nodes;
 
 import com.eviesaurr.sablemobinteractions.SableMobInteractions;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleSpawnData;
+import com.eviesaurr.sablemobinteractions.worldgen.vehicle.VehicleTierManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +23,7 @@ public class VehicleNodeMarkerBlockEntity extends BlockEntity {
             ResourceLocation.fromNamespaceAndPath("sablemobinteractions", "tier_1_scrap");
     private static final int CHECK_INTERVAL = 20;
     private static final double BUILDER_RANGE = 64.0D;
+    private static final double PLAYER_RANGE = 96.0D;
 
     private ResourceLocation tier = DEFAULT_TIER;
     private boolean warned;
@@ -72,6 +75,16 @@ public class VehicleNodeMarkerBlockEntity extends BlockEntity {
         return false;
     }
 
+    private static boolean survivalPlayerNearby(ServerLevel level, BlockPos pos) {
+        double rangeSquared = PLAYER_RANGE * PLAYER_RANGE;
+        for (ServerPlayer player : level.players()) {
+            if (!player.isCreative() && !player.isSpectator() && player.distanceToSqr(pos.getCenter()) < rangeSquared) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, VehicleNodeMarkerBlockEntity entity) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
@@ -79,7 +92,7 @@ public class VehicleNodeMarkerBlockEntity extends BlockEntity {
         if (level.getGameTime() % CHECK_INTERVAL != 0) {
             return;
         }
-        if (builderNearby(serverLevel, pos)) {
+        if (builderNearby(serverLevel, pos) || !survivalPlayerNearby(serverLevel, pos)) {
             return;
         }
         if (!VehicleTierManager.getTiers().containsKey(entity.tier)) {

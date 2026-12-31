@@ -5,7 +5,7 @@ issueTrackerURL = "https://github.com/eviesaurr/sable-mob-interactions/issues"
 
 [[mods]]
 modId = "sablemobinteractions"
-version = "${file.jarVersion}"
+version = "${mod_version}"
 displayName = "Sable Hostile Takeover"
 authors = "eviesaurr"
 description = '''
