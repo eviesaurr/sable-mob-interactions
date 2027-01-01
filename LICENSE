@@ -1,21 +1,41 @@
-MIT License
+Restricted Permissive Licence
 
 Copyright (c) 2026 Evie
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This license is based on the wording of the MIT License but it is NOT the MIT License, because it contains the restriction in section 2.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Grant
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Subject to section 2, permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+2. Excluded Persons
+
+No permission in section 1 is granted to an Excluded Person. An Excluded Person may not use, copy, modify, merge, publish, distribute, sublicense or sell the Software, or any work derived from or containing the Software, in whole or in part.
+
+"Excluded Person" means any of the following:
+
+(a) a natural person who is ordinarily resident in the State of Israel;
+
+(b) a company, partnership, association or any other legal entity that is incorporated or registered in the State of Israel, or that has its principal place of business, or operates out of any place of business, in the State of Israel; and
+
+(c) any person or entity that acts on behalf of, or at the direction of, a person or entity described in (a) or (b) in order to obtain or use the Software.
+
+No person may obtain a copy of the Software, or a work derived from it, for the purpose of passing it to an Excluded Person, and no person may use an intermediary to give an Excluded Person access to the Software that this licence would not otherwise give them.
+
+3. Sublicensing and redistribution
+
+Anyone who distributes the Software, or a work derived from it, must include this licence in full, including section 2, and must make the distribution under terms that include section 2. A distribution that removes or weakens section 2 is not permitted.
+
+4. Termination
+
+If a person breaches section 2 or section 3, all permissions granted to that person under this licence end automatically and immediately.
+
+5. Earlier releases
+
+Releases of the Software that were published before this licence was adopted on 1 January 2027 were published under the MIT License, and a person who lawfully received one of those releases keeps the rights the MIT License gave them for that release. This licence applies to every release published on or after that date.
+
+6. Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
